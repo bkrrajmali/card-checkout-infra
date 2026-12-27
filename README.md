@@ -7,7 +7,7 @@ Built from the module library [bkrrajmali/aws-terraform-modules](https://github.
 **Not included:**
 - no app: Terraform only creates the infrastructure;
 - no monitoring, alerting or tracing: no CloudWatch alarms, dashboards, log groups, SNS topics, Container Insights, X-Ray or RDS Enhanced Monitoring;
-- no container registry and no EC2 server.
+- no EC2 server.
 
 AWS still publishes the free basic metrics it always does (for example RDS CPU and connections).
 
@@ -51,31 +51,27 @@ On Windows, use Git Bash; the scripts handle Windows paths.
 
 ## Deploy
 
-**1. Clone and set your values.**
+Nobody pushes to `main` or runs `terraform apply` from a PC. Changes go through GitHub Actions:
+
+| Step | What happens |
+|---|---|
+| Create a branch and push | **Terraform plan** runs on every push |
+| Raise a pull request | The plan is added to the pull request, and a reviewer approves it |
+| Merge to `main` | **Terraform apply** makes a new plan, then waits for an approval |
+| Approve | Exactly that plan is applied (about 20 minutes the first time) |
+| Reject | Nothing is created |
+
+Create the cluster only when you need it: **Actions > Terraform apply > Run workflow**, then approve.
+
+The one-time setup in [setup/](setup/README.md) must exist first, along with these repository variables: `AWS_REGION`, `STATE_BUCKET`, `AWS_PLAN_ROLE_ARN`, `AWS_APPLY_ROLE_ARN` and `CLUSTER_ADMIN_ARN` (the AWS user that gets `kubectl` access).
+
+After an apply, check the result from your PC:
 ```bash
-git clone https://github.com/bkrrajmali/card-checkout-infra.git
-cd card-checkout-infra
-cat > terraform/my.auto.tfvars <<EOF
-tags = { Owner = "your-name" }
-eks  = { public_access_cidrs = ["$(curl -s https://checkip.amazonaws.com)/32"] }
-EOF
-cat terraform/my.auto.tfvars
-```
-
-`my.auto.tfvars` is git-ignored, so your name and IP are never committed. Terraform loads it after `terraform.tfvars`, and a block set there replaces the same block in `terraform.tfvars`, so repeat any other `eks` keys you change.
-
-If your IP changes later (home router restart, other network), update it here and run `scripts/01-deploy.sh` again, or kubectl stops reaching the cluster.
-
-**2. Check, deploy, verify.**
-```bash
-scripts/00-check-prereqs.sh   # tools, Terraform version, AWS access, settings
-scripts/01-deploy.sh          # review the plan, type yes (about 20 minutes)
+scripts/00-check-prereqs.sh   # tools, Terraform version, AWS access
 scripts/02-verify.sh          # every line should be PASS
 ```
 
 `02-verify.sh` checks the cluster is ACTIVE, nodes are Ready, CoreDNS and all four add-ons are running, and the database is available and private. It also points your `kubectl` at the cluster.
-
-The same commands as `make check`, `make deploy`, `make verify`, `make connect` and `make destroy`.
 
 ## Connect
 
@@ -112,11 +108,7 @@ Prices are approximate on-demand rates; check the [AWS Pricing Calculator](https
 
 ## Destroy
 
-```bash
-scripts/99-destroy.sh
-```
-
-`99-destroy.sh` deletes everything Terraform created, including the database (no final snapshot) and its secret, so you can deploy again straight away.
+**Actions > Terraform destroy > Run workflow**, type `destroy`, then approve. It deletes the VPC, EKS and RDS, including the database (no final snapshot) and its secret. The images in ECR, the state bucket and the GitHub roles stay.
 
 Before you run it, delete from the cluster anything that created AWS resources of its own, such as a Service of type `LoadBalancer` or an Ingress. Their load balancers live in this VPC and block deleting it.
 
@@ -138,7 +130,9 @@ All settings are in `terraform/terraform.tfvars`, grouped as `network`, `eks` an
 ```
 card-checkout-infra/
 ├── README.md
-├── Makefile                   make check | deploy | verify | connect | destroy
+├── Makefile                   make check | verify | connect
+├── .github/workflows/         plan, apply and destroy pipelines
+├── setup/                     one-time: ECR repositories and GitHub roles
 ├── terraform/
 │   ├── terraform.tfvars       every setting (safe placeholder values)
 │   ├── variables.tf           what each setting means, and its default
@@ -147,8 +141,6 @@ card-checkout-infra/
 │   └── outputs.tf             endpoints, IDs and ready-to-run commands
 └── scripts/
     ├── 00-check-prereqs.sh    tools, Terraform version, AWS access, settings
-    ├── 01-deploy.sh           terraform init + apply
     ├── 02-verify.sh           checks the cluster, nodes, add-ons and database
-    ├── 03-connect.sh          endpoints; psql to RDS through a temporary pod
-    └── 99-destroy.sh          terraform destroy
+    └── 03-connect.sh          endpoints; psql to RDS through a temporary pod
 ```

@@ -3,6 +3,9 @@
 *.tfstate
 *.tfstate.*
 *.tfplan
+tfplan
+plan.txt
+summary.md
 crash.log
 .terraform.tfstate.lock.info
 

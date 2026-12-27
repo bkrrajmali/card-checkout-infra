@@ -30,8 +30,15 @@ need() { for t in "$@"; do command -v "$t" >/dev/null 2>&1 || die "missing tool:
 
 tf_out() { terraform -chdir="$TF_DIR" output -raw "$1"; }
 
+# Read the state from S3 (read only: changes go through the pipelines)
+tf_init() {
+  local account; account="$(aws sts get-caller-identity --query Account --output text)" || die "no AWS access: run aws configure"
+  terraform -chdir="$TF_DIR" init -input=false -reconfigure -backend-config="bucket=card-checkout-tfstate-$account" >/dev/null || die "terraform init failed"
+}
+
 load_env() {
-  AWS_REGION="$(tf_out region)" || die "no Terraform outputs yet: run scripts/01-deploy.sh first"
+  tf_init
+  AWS_REGION="$(tf_out region)" || die "no Terraform outputs yet: create the infrastructure with the "Terraform apply" pipeline first"
   export AWS_REGION AWS_DEFAULT_REGION="$AWS_REGION"
   CLUSTER="$(tf_out cluster_name)"
   export CLUSTER

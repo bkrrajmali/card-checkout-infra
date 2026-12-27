@@ -1,4 +1,4 @@
-# All settings for this project. Change values here, then run scripts/01-deploy.sh.
+# All settings for this project. Change values here, then raise a pull request.
 # Anything you remove falls back to the default in variables.tf.
 
 region      = "us-east-1"

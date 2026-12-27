@@ -13,8 +13,12 @@ terraform {
     }
   }
 
-  # Local state by default. For a team, use an S3 backend with locking:
-  # backend "s3" {}
+  # The bucket name is passed to "terraform init", so it isn't in this public repo.
+  backend "s3" {
+    key          = "infra/terraform.tfstate"
+    region       = "us-east-1"
+    use_lockfile = true
+  }
 }
 
 provider "aws" {

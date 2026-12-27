@@ -14,7 +14,7 @@ info "Settings (terraform.tfvars, then *.auto.tfvars: the last one wins)"
 tfvars="$TF_DIR/terraform.tfvars"
 setting() { cat "$tfvars" "$TF_DIR"/*.auto.tfvars 2>/dev/null | grep -E "$1" | tail -1; }
 grep -Eq '"0\.0\.0\.0/0"|xx\.xx\.xx\.xx' <<<"$(setting 'public_access_cidrs[[:space:]]*=')" \
-  && warn "eks.public_access_cidrs is not your IP: set it in terraform/my.auto.tfvars (curl -s https://checkip.amazonaws.com)" \
+  && warn "the Kubernetes API is reachable from any IP (AWS login still required). To limit it, change eks.public_access_cidrs in terraform.tfvars through a pull request" \
   || pass "Kubernetes API restricted by eks.public_access_cidrs"
 grep -q '"your-name"' <<<"$(setting 'Owner[[:space:]]*=')" && warn "tags.Owner is still \"your-name\"" || pass "Owner tag set"
 grep -q 'refs/tags/v1.3.0$' <<<"$(git ls-remote --tags https://github.com/bkrrajmali/aws-terraform-modules 2>/dev/null)" \

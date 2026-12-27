@@ -1,0 +1,21 @@
+# Deletes the VPC, EKS and RDS, after an approval, to stop the daily cost.
+# The ECR repositories, state bucket and GitHub roles are in setup/ and are not touched.
+name: Terraform destroy
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "destroy". The database and its data are deleted too.'
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  destroy:
+    if: inputs.confirm == 'destroy'
+    uses: ./.github/workflows/_plan-and-apply.yml
+    with:
+      destroy: true

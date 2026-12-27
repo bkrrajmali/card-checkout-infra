@@ -85,3 +85,12 @@ module "eks_addon_coredns" {
 
   depends_on = [module.eks_node_group]
 }
+
+# The pipeline creates the cluster, so your own AWS user needs its own way in for kubectl.
+module "eks_admin_access" {
+  source = "git::https://github.com/bkrrajmali/aws-terraform-modules.git//modules/eks-access-entry?ref=v1.3.0"
+
+  cluster_name  = module.eks_cluster.cluster_name
+  principal_arn = var.cluster_admin_arn
+  policy_arn    = "arn:${data.aws_partition.current.partition}:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+}

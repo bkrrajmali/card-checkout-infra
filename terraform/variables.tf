@@ -69,6 +69,16 @@ variable "eks" {
   default = {}
 }
 
+variable "cluster_admin_arn" {
+  description = "IAM user or role that gets kubectl admin access. The pipeline passes it from the GitHub variable CLUSTER_ADMIN_ARN."
+  type        = string
+
+  validation {
+    condition     = can(regex("^arn:aws:iam::[0-9]{12}:(user|role)/", var.cluster_admin_arn))
+    error_message = "Set the GitHub variable CLUSTER_ADMIN_ARN to an IAM user or role ARN."
+  }
+}
+
 # ================================= RDS =====================================
 variable "rds" {
   description = "Managed PostgreSQL in the private subnets."
