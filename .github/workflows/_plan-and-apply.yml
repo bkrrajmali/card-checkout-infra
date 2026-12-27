@@ -11,6 +11,7 @@ on:
 permissions:
   contents: read
   id-token: write
+  actions: read # read the approval rule of the production environment
 
 env:
   TF_IN_AUTOMATION: "true"
@@ -32,6 +33,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # GitHub runs the job without asking if the environment has no required reviewer
+      - name: Stop if nobody has to approve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/production" \
+            --jq '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]] | length') || reviewers=0
+          if [ "$reviewers" -lt 1 ]; then
+            echo "::error::The production environment has no required reviewer. Add one under Settings > Environments > production."
+            exit 1
+          fi
+          echo "$reviewers required reviewer(s) found"
 
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
