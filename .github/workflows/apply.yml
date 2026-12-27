@@ -1,0 +1,19 @@
+# Creates or updates the VPC, EKS and RDS, after an approval.
+# Runs after a merge to main that touches the infrastructure, or by hand when the cluster is needed.
+name: Terraform apply
+
+on:
+  push:
+    branches: [main]
+    paths: ["terraform/**", ".github/workflows/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  apply:
+    uses: ./.github/workflows/_plan-and-apply.yml
+    with:
+      destroy: false
